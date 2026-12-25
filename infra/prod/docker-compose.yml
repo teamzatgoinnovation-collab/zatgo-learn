@@ -1,0 +1,63 @@
+# ZatGo Learn production stack.  Run from /opt/zatgo-learn via ./deploy.sh
+name: zatgolearn
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zatgo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: zatgolearn
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zatgo -d zatgolearn"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ${REGISTRY:-ghcr.io/zatgo}/zatgo-learn-api:${TAG:-latest}
+    build: ${SRC_DIR:-../..}/api      # only used if images can't be pulled; set SRC_DIR to a checkout of the repo
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgresql://zatgo:${POSTGRES_PASSWORD}@db:5432/zatgolearn
+      OTP_DEV_LOG: "false"
+    volumes: [uploads:/app/uploads]
+    ports: ["127.0.0.1:4101:3001"]   # for host nginx; Caddy reaches it over the compose network
+
+  web:
+    image: ${REGISTRY:-ghcr.io/zatgo}/zatgo-learn-web:${TAG:-latest}
+    build:
+      context: ${SRC_DIR:-../..}/web
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["127.0.0.1:4100:3000"]
+
+  # Only started when the server has nothing on :80/:443 (deploy.sh decides) -> `--profile caddy`
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, api]
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

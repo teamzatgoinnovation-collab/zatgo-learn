@@ -1,0 +1,16 @@
+# local / secrets
+.env
+.env.*
+!.env.example
+.claude/
+# build output
+node_modules/
+dist/
+dist-seed/
+.next/
+build/
+.dart_tool/
+*.tsbuildinfo
+# runtime data
+uploads/
+backups/

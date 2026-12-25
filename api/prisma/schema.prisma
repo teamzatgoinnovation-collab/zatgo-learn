@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Provider {
+  GOOGLE
+  EMAIL
+  PHONE
+}
+enum Role {
+  LEARNER
+  ADMIN
+}
+enum LessonType {
+  VIDEO
+  PDF
+  QUIZ
+}
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String?   @unique
+  emailVerified  Boolean   @default(false)
+  phone          String?   @unique
+  avatarUrl      String?
+  provider       Provider
+  role           Role      @default(LEARNER)
+  courseLanguage String?
+  appLanguage    String    @default("en")
+  acceptedTermsAt DateTime?
+  createdAt      DateTime  @default(now())
+  refreshTokens  RefreshToken[]
+  enrollments    Enrollment[]
+  progress       LessonProgress[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@index([email])
+}
+
+model Language {
+  code       String   @id
+  name       String
+  nativeName String
+  glyph      String?
+  order      Int      @default(0)
+  courses    Course[]
+}
+
+model Category {
+  id      String   @id @default(cuid())
+  slug    String   @unique
+  name    String
+  iconUrl String?
+  order   Int      @default(0)
+  courses Course[]
+  shorts  Short[]
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  instructor  String
+  bannerUrl   String?
+  description String?
+  isFree      Boolean      @default(false)
+  status      CourseStatus @default(PUBLISHED)
+  languageCode String
+  language    Language     @relation(fields: [languageCode], references: [code])
+  categoryId  String
+  category    Category     @relation(fields: [categoryId], references: [id])
+  sections    Section[]
+  enrollments Enrollment[]
+  createdAt   DateTime     @default(now())
+  @@index([categoryId])
+  @@index([languageCode])
+}
+
+model Section {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title    String
+  order    Int
+  lessons  Lesson[]
+}
+
+model Lesson {
+  id            String     @id @default(cuid())
+  sectionId     String
+  section       Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  title         String
+  type          LessonType @default(VIDEO)
+  durationSec   Int        @default(0)
+  videoUrl      String?
+  thumbUrl      String?
+  order         Int
+  isFreePreview Boolean    @default(false)
+  progress      LessonProgress[]
+}
+
+model Short {
+  id         String   @id @default(cuid())
+  title      String
+  videoUrl   String
+  thumbUrl   String?
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model Exam {
+  id          String @id @default(cuid())
+  slug        String @unique
+  title       String
+  category    String
+  iconUrl     String?
+  description String?
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSec Int      @default(0)
+  completed   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+  @@unique([userId, lessonId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model LegalPage {
+  slug    String @id
+  title   String
+  content String
+}
