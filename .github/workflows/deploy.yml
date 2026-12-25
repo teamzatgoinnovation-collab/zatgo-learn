@@ -32,7 +32,8 @@ jobs:
 
   images:
     needs: verify
-    if: github.ref == 'refs/heads/main'
+    # needs the repo variable API_DOMAIN: it is baked into the web bundle at build time
+    if: github.ref == 'refs/heads/main' && vars.API_DOMAIN != ''
     runs-on: ubuntu-latest
     outputs:
       owner: ${{ steps.o.outputs.owner }}
@@ -71,6 +72,8 @@ jobs:
 
   deploy:
     needs: images
+    # off until you add the SSH secrets and set the repo variable DEPLOY_ENABLED=true
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production        # add required reviewers in GitHub to gate deploys
     steps:
@@ -83,10 +86,10 @@ jobs:
       - name: Sync deploy files
         run: |
           SSH="ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT || 22 }}"
-          rsync -az -e "$SSH" --exclude '.env' --exclude 'backups' infra/prod/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/zatgo-learn/"
+          rsync -az -e "$SSH" --exclude '.env' --exclude 'backups' infra/prod/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/zatgo-learn/infra/prod/"
       - name: Deploy
         run: |
           SSH="ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT || 22 }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
           # short-lived registry login using the job token (no stored PAT needed)
           echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
-          $SSH "cd /opt/zatgo-learn && REGISTRY=ghcr.io/${{ needs.images.outputs.owner }} TAG=${{ github.sha }} ./deploy.sh"
+          $SSH "cd /opt/zatgo-learn/infra/prod && REGISTRY=ghcr.io/${{ needs.images.outputs.owner }} TAG=${{ github.sha }} ./deploy.sh"
