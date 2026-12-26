@@ -38,7 +38,10 @@ esac
 export TAG="${TAG:-latest}"
 PREV=$(cat .last_tag 2>/dev/null || true)
 echo "[deploy] TAG=$TAG (previous: ${PREV:-none})"
-if "${DC[@]}" pull --quiet db api web 2>/dev/null; then
+if [ "${USE_LOCAL_IMAGES:-0}" = 1 ]; then
+  echo "[deploy] using images already loaded on this server (no pull, no build)"
+  "${DC[@]}" up -d --no-build --remove-orphans
+elif "${DC[@]}" pull --quiet db api web 2>/dev/null; then
   "${DC[@]}" up -d --remove-orphans                 # images from the registry (CI)
 else
   echo "[deploy] registry pull unavailable -> building on this server"
