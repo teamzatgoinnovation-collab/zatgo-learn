@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, creat
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
-export interface AuthUser { sub: string; role: 'LEARNER' | 'ADMIN' }
+export interface AuthUser { sub: string; role: 'LEARNER' | 'SUPPORT' | 'EDITOR' | 'ADMIN' }
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {

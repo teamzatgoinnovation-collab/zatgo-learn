@@ -42,7 +42,7 @@ export default function UserPill() {
           <Link href="/legal/privacy" className="umenu-item" onClick={() => setOpen(false)}><IconShield />Legal policies</Link>
           <Link href="/contact" className="umenu-item" onClick={() => setOpen(false)}><IconHeadset />Contact us</Link>
           <button className="umenu-item" onClick={() => setDark(!dark)}><IconMoon />{dark ? 'Light mode' : 'Dark mode'}</button>
-          {me?.role === 'ADMIN' && <Link href="/admin" className="umenu-item" onClick={() => setOpen(false)}>🛠 Admin</Link>}
+          {['ADMIN', 'EDITOR', 'SUPPORT'].includes(me?.role) && <Link href="/admin" className="umenu-item" onClick={() => setOpen(false)}>🛠 Admin</Link>}
           <button className="umenu-item" onClick={logout}><IconLogout />Sign out</button>
         </div>
       )}

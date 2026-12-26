@@ -12,7 +12,6 @@ export default function AuthShell({ title, subtitle, children }: { title: string
         <div className="hero-copy">
           <h1>Learn new skills.<br />Land the job.</h1>
           <p>Video classes, exam preparation and short lessons in your own language — learn at your own pace, on web and mobile.</p>
-          <div className="soon">📱 Android app available for testing</div>
         </div>
         <div className="mock" aria-hidden>
           <div className="mock-badge">100+ Video classes</div>

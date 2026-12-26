@@ -95,6 +95,17 @@ class Api {
 
   Future<void> requestOtp(String email) => post('/auth/email/request-otp', {'email': email});
 
+  Future<bool> phoneEnabled() async {
+    try { return (await get('/auth/methods'))['phone'] == true; } catch (_) { return false; }
+  }
+
+  Future<void> requestPhoneOtp(String phone) => post('/auth/phone/request-otp', {'phone': phone});
+
+  Future<void> verifyPhoneOtp(String phone, String code) async {
+    await _saveTokens(await post('/auth/phone/verify-otp', {'phone': phone, 'code': code}));
+    await _afterLogin();
+  }
+
   Future<void> verifyOtp(String email, String code) async {
     await _saveTokens(await post('/auth/email/verify-otp', {'email': email, 'code': code}));
     await _afterLogin();

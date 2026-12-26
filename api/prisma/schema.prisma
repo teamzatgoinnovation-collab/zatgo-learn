@@ -12,46 +12,52 @@ enum Provider {
   EMAIL
   PHONE
 }
+
 enum Role {
   LEARNER
+  SUPPORT
+  EDITOR
   ADMIN
 }
+
 enum LessonType {
   VIDEO
   PDF
   QUIZ
 }
+
 enum CourseStatus {
   DRAFT
   PUBLISHED
 }
 
 model User {
-  id             String    @id @default(cuid())
-  name           String?
-  email          String?   @unique
-  emailVerified  Boolean   @default(false)
-  phone          String?   @unique
-  avatarUrl      String?
-  provider       Provider
-  role           Role      @default(LEARNER)
-  courseLanguage String?
-  appLanguage    String    @default("en")
+  id              String           @id @default(cuid())
+  name            String?
+  email           String?          @unique
+  emailVerified   Boolean          @default(false)
+  phone           String?          @unique
+  avatarUrl       String?
+  provider        Provider
+  role            Role             @default(LEARNER)
+  courseLanguage  String?
+  appLanguage     String           @default("en")
   acceptedTermsAt DateTime?
-  createdAt      DateTime  @default(now())
-  refreshTokens  RefreshToken[]
-  enrollments    Enrollment[]
-  progress       LessonProgress[]
+  suspendedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  refreshTokens   RefreshToken[]
+  enrollments     Enrollment[]
+  progress        LessonProgress[]
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String   @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 }
 
 model EmailOtp {
@@ -62,6 +68,7 @@ model EmailOtp {
   attempts  Int      @default(0)
   consumed  Boolean  @default(false)
   createdAt DateTime @default(now())
+
   @@index([email])
 }
 
@@ -85,21 +92,22 @@ model Category {
 }
 
 model Course {
-  id          String       @id @default(cuid())
-  slug        String       @unique
-  title       String
-  instructor  String
-  bannerUrl   String?
-  description String?
-  isFree      Boolean      @default(false)
-  status      CourseStatus @default(PUBLISHED)
+  id           String       @id @default(cuid())
+  slug         String       @unique
+  title        String
+  instructor   String
+  bannerUrl    String?
+  description  String?
+  isFree       Boolean      @default(false)
+  status       CourseStatus @default(PUBLISHED)
   languageCode String
-  language    Language     @relation(fields: [languageCode], references: [code])
-  categoryId  String
-  category    Category     @relation(fields: [categoryId], references: [id])
-  sections    Section[]
-  enrollments Enrollment[]
-  createdAt   DateTime     @default(now())
+  language     Language     @relation(fields: [languageCode], references: [code])
+  categoryId   String
+  category     Category     @relation(fields: [categoryId], references: [id])
+  sections     Section[]
+  enrollments  Enrollment[]
+  createdAt    DateTime     @default(now())
+
   @@index([categoryId])
   @@index([languageCode])
 }
@@ -114,32 +122,32 @@ model Section {
 }
 
 model Lesson {
-  id            String     @id @default(cuid())
+  id            String           @id @default(cuid())
   sectionId     String
-  section       Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  section       Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   title         String
-  type          LessonType @default(VIDEO)
-  durationSec   Int        @default(0)
+  type          LessonType       @default(VIDEO)
+  durationSec   Int              @default(0)
   videoUrl      String?
   thumbUrl      String?
   order         Int
-  isFreePreview Boolean    @default(false)
+  isFreePreview Boolean          @default(false)
   progress      LessonProgress[]
 }
 
 model Short {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   title      String
   videoUrl   String
   thumbUrl   String?
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id])
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 }
 
 model Exam {
-  id          String @id @default(cuid())
-  slug        String @unique
+  id          String  @id @default(cuid())
+  slug        String  @unique
   title       String
   category    String
   iconUrl     String?
@@ -153,6 +161,7 @@ model Enrollment {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
   @@unique([userId, courseId])
 }
 
@@ -165,6 +174,7 @@ model LessonProgress {
   positionSec Int      @default(0)
   completed   Boolean  @default(false)
   updatedAt   DateTime @updatedAt
+
   @@unique([userId, lessonId])
 }
 

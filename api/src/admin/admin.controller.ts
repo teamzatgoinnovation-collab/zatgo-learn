@@ -11,7 +11,7 @@ import {
   IsArray, IsBoolean, IsEnum, IsInt, IsIn, IsOptional, IsString, Matches, Min, MinLength, ArrayMaxSize,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.module';
-import { AdminGuard } from '../common/admin.guard';
+import { Perm, StaffGuard } from '../common/staff.guard';
 import { StorageService } from './storage.service';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -76,7 +76,8 @@ mkdirSync(join(UPLOAD_DIR, 'video'), { recursive: true });
 mkdirSync(join(UPLOAD_DIR, 'image'), { recursive: true });
 
 @ApiBearerAuth()
-@UseGuards(AdminGuard)
+@UseGuards(StaffGuard)
+@Perm('content') // default for every route here; routes below can override
 @Controller('admin')
 export class AdminController {
   constructor(private prisma: PrismaService, private storage: StorageService) {}
@@ -189,5 +190,6 @@ export class AdminController {
     return this.prisma.legalPage.upsert({ where: { slug }, update: d, create: { slug, ...d } });
   }
 
+  @Perm('messages')
   @Get('messages') messages() { return this.prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }); }
 }
