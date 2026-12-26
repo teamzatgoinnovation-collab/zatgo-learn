@@ -81,7 +81,7 @@ export default function CourseEditor({ params }: { params: Promise<{ id: string 
               </div>
               <div className="rowgap" style={{ marginTop: 8 }}>
                 <UploadButton kind="video" label={l.videoUrl ? 'Replace video' : 'Upload video'} onDone={(url, dur) => patchLesson(l.id, { videoUrl: url, durationSec: dur })} />
-                <input key={l.videoUrl ?? ''} type="text" placeholder="…or paste a video URL (mp4 / m3u8)" defaultValue={l.videoUrl ?? ''} style={{ flex: 1, minWidth: 220 }}
+                <input key={l.videoUrl ?? ''} type="text" placeholder="Paste a YouTube link (or an mp4 / m3u8 URL)" defaultValue={l.videoUrl ?? ''} style={{ flex: 1, minWidth: 220 }}
                   onBlur={(e) => e.target.value !== (l.videoUrl ?? '') && patchLesson(l.id, { videoUrl: e.target.value })} />
                 <input key={l.durationSec} type="number" min={0} title="Duration (seconds)" defaultValue={l.durationSec} style={{ width: 90 }}
                   onBlur={(e) => Number(e.target.value) !== l.durationSec && patchLesson(l.id, { durationSec: Number(e.target.value) })} />

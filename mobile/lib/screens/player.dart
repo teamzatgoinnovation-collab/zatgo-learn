@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart' as yp;
+import '../youtube.dart';
 import '../api.dart';
 import 'widgets.dart';
 
@@ -17,6 +19,8 @@ class _S extends State<PlayerScreen> {
   Map? pb;
   String? err;
   VideoPlayerController? vc;
+  yp.YoutubePlayerController? yt;
+  StreamSubscription? ytSub;
   Timer? saver;
   bool endedHandled = false;
 
@@ -37,6 +41,17 @@ class _S extends State<PlayerScreen> {
       pb = await Api.i.get('/lessons/${widget.lessonId}/playback');
       final url = pb!['videoUrl'] as String?;
       if (url == null) throw 'No video for this lesson';
+      final ytId = youtubeId(url);
+      if (ytId != null) {
+        final resume = (pb!['resumeAtSec'] as int).toDouble();
+        yt = yp.YoutubePlayerController.fromVideoId(videoId: ytId, autoPlay: true, startSeconds: resume > 0 ? resume : null);
+        ytSub = yt!.listen((v) {
+          if (!endedHandled && v.playerState == yp.PlayerState.ended) { endedHandled = true; _finish(); }
+        });
+        saver = Timer.periodic(const Duration(seconds: 10), (_) => _save());
+        if (mounted) setState(() {});
+        return;
+      }
       vc = VideoPlayerController.networkUrl(Uri.parse(url));
       await vc!.initialize();
       final resume = pb!['resumeAtSec'] as int;
@@ -50,20 +65,32 @@ class _S extends State<PlayerScreen> {
     if (mounted) setState(() {});
   }
 
+  void _finish() {
+    _save(completed: true);
+    final i = lessons.indexWhere((l) => l['id'] == widget.lessonId);
+    if (i >= 0 && i + 1 < lessons.length && mounted) {
+      context.pushReplacement('/learn/${widget.slug}/${lessons[i + 1]['id']}');
+    }
+  }
+
   void _onTick() {
     final v = vc!.value;
     if (!endedHandled && v.isInitialized && v.duration > Duration.zero && v.position >= v.duration) {
       endedHandled = true;
-      _save(completed: true);
-      final i = lessons.indexWhere((l) => l['id'] == widget.lessonId);
-      if (i >= 0 && i + 1 < lessons.length && mounted) {
-        context.pushReplacement('/learn/${widget.slug}/${lessons[i + 1]['id']}');
-      }
+      _finish();
     }
     if (mounted) setState(() {});
   }
 
   Future<void> _save({bool completed = false}) async {
+    final y = yt;
+    if (y != null) {
+      try {
+        final t = (await y.currentTime).floor();
+        if (t > 0 || completed) await Api.i.call('PUT', '/lessons/${widget.lessonId}/progress', {'positionSec': t, if (completed) 'completed': true});
+      } catch (_) {}
+      return;
+    }
     final v = vc;
     if (v == null || !v.value.isInitialized) return;
     try {
@@ -75,6 +102,8 @@ class _S extends State<PlayerScreen> {
   void dispose() {
     saver?.cancel();
     _save();
+    ytSub?.cancel();
+    yt?.close();
     vc?.dispose();
     super.dispose();
   }
@@ -89,7 +118,9 @@ class _S extends State<PlayerScreen> {
           aspectRatio: 16 / 9,
           child: err != null
               ? Center(child: Text(err!, style: TextStyle(color: cs.error)))
-              : vc?.value.isInitialized == true
+              : yt != null
+                  ? yp.YoutubePlayer(controller: yt!, aspectRatio: 16 / 9)
+                  : vc?.value.isInitialized == true
                   ? Stack(alignment: Alignment.center, children: [
                       VideoPlayer(vc!),
                       GestureDetector(
